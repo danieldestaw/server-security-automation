@@ -1,11 +1,10 @@
-
 ---
 - name: SSH Security Configuration Audit
   hosts: all
   gather_facts: false
 
   tasks:
-    - name: Check whether OpenSSH server is installed
+    - name: Check OpenSSH package
       ansible.builtin.command: dpkg-query -W -f='${Status}' openssh-server
       register: openssh_package
       changed_when: false
@@ -17,24 +16,30 @@
       changed_when: false
       failed_when: false
 
-    - name: Check whether SSH service is enabled
+    - name: Check SSH service enabled status
       ansible.builtin.command: systemctl is-enabled ssh
       register: ssh_enabled
       changed_when: false
       failed_when: false
 
-    - name: Read SSH authentication settings
-      ansible.builtin.command: >
-        sshd -T
+    - name: Read effective SSH configuration
+      ansible.builtin.command: sshd -T
       register: ssh_config
       changed_when: false
       failed_when: false
 
-    - name: Display SSH security results
+    - name: Display OpenSSH package result
       ansible.builtin.debug:
-        msg:
-          - "OpenSSH installed: {{ 'Yes' if 'install ok installed' in openssh_package.stdout else 'No or unknown' }}"
-          - "SSH service running: {{ ssh_active.stdout | default('unknown') }}"
-          - "SSH service enabled: {{ ssh_enabled.stdout | default('unknown') }}"
-          - "Public key authentication: {{ ssh_config.stdout | regex_findall('(?m)^pubkeyauthentication\\s+(\\S+)') | first | default('unknown') }}"
-          - "Password authentication: {{ ssh_config.stdout | regex_findall('(?m)^passwordauthentication\\s+(\\S+)') | first | default('unknown') }}"
+        var: openssh_package
+
+    - name: Display SSH service result
+      ansible.builtin.debug:
+        var: ssh_active
+
+    - name: Display SSH enabled result
+      ansible.builtin.debug:
+        var: ssh_enabled
+
+    - name: Display SSH authentication configuration
+      ansible.builtin.debug:
+        var: ssh_config.stdout_lines
